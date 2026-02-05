@@ -16,6 +16,11 @@ app.get('/health', (req, res) => {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// Root Route
+app.get('/', (req, res) => {
+    res.send('<h1>Agentic HoneyPot is Running 🐝</h1><p>POST to /api/message to interact.</p>');
+});
+
 // Routes
 // We'll add the route strictly after implementing the controller
 app.post('/api/message', authenticate, messageController.handleMessage);
