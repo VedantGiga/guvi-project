@@ -14,8 +14,10 @@ export const handleMessage = async (req: Request, res: Response) => {
     try {
         console.log('Incoming Request Body:', JSON.stringify(req.body, null, 2));
 
+        const body = req.body || {};
+
         // 1. Validation
-        const validation = messageSchema.safeParse(req.body);
+        const validation = messageSchema.safeParse(body);
         if (!validation.success) {
             console.error('Validation Error:', validation.error);
             return res.status(400).json({ error: validation.error });
