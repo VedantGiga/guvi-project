@@ -5,19 +5,27 @@ import { DBService } from '../services/db.service';
 import { z } from 'zod';
 
 const messageSchema = z.object({
-    conversation_id: z.string(),
-    message: z.string(),
-    timestamp: z.number().optional(),
+    conversation_id: z.string().optional(),
+    message: z.string().optional(), // Also make message optional just in case, or default it
+    timestamp: z.any().optional(),
 });
 
 export const handleMessage = async (req: Request, res: Response) => {
     try {
+        console.log('Incoming Request Body:', JSON.stringify(req.body, null, 2));
+
         // 1. Validation
         const validation = messageSchema.safeParse(req.body);
         if (!validation.success) {
+            console.error('Validation Error:', validation.error);
             return res.status(400).json({ error: validation.error });
         }
-        const { conversation_id, message } = validation.data;
+
+        let { conversation_id, message } = validation.data;
+
+        // Defaults if missing
+        if (!conversation_id) conversation_id = `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        if (!message) message = "Hello (Empty Message)";
 
         // Use DBService wrapper to handle "get or create" logic properly
         const conversation = await DBService.createOrUpdateConversation(conversation_id, async (conv) => {
