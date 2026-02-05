@@ -1,0 +1,23 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import messageController from './controllers/message.controller';
+import { authenticate } from './middleware/auth.middleware';
+
+const app = express();
+
+// Middleware
+app.use(helmet());
+app.use(cors());
+app.use(express.json());
+
+// Health Check
+app.get('/health', (req, res) => {
+    res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Routes
+// We'll add the route strictly after implementing the controller
+app.post('/api/message', authenticate, messageController.handleMessage);
+
+export default app;
