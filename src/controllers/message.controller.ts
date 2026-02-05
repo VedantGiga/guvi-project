@@ -6,9 +6,10 @@ import { z } from 'zod';
 
 const messageSchema = z.object({
     conversation_id: z.string().optional(),
-    message: z.string().optional(), // Also make message optional just in case, or default it
+    sessionId: z.string().optional(),
+    message: z.union([z.string(), z.object({ text: z.string() }).passthrough()]).optional(),
     timestamp: z.any().optional(),
-});
+}).passthrough();
 
 export const handleMessage = async (req: Request, res: Response) => {
     try {
@@ -23,11 +24,24 @@ export const handleMessage = async (req: Request, res: Response) => {
             return res.status(400).json({ error: validation.error });
         }
 
-        let { conversation_id, message } = validation.data;
+        let { conversation_id, sessionId, message } = validation.data;
+
+        // Normalize parsing
+        if (!conversation_id && sessionId) conversation_id = sessionId;
+
+        let messageText = "";
+        if (typeof message === 'string') {
+            messageText = message;
+        } else if (message && typeof message === 'object' && 'text' in message) {
+            messageText = message.text;
+        }
 
         // Defaults if missing
         if (!conversation_id) conversation_id = `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        if (!message) message = "Hello (Empty Message)";
+        if (!messageText) messageText = "Hello (Empty Message)";
+
+        // Override for downstream
+        message = messageText;
 
         // Use DBService wrapper to handle "get or create" logic properly
         const conversation = await DBService.createOrUpdateConversation(conversation_id, async (conv) => {
